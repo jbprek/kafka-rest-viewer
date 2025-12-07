@@ -43,7 +43,7 @@ java -jar target/kafka-avro-rest-0.0.1-SNAPSHOT.jar
 ## API Endpoints
 
 ### 1. Get Partition Information
-Returns metadata for all partitions of a topic.
+Returns metadata for all partitions of a topic including first and last message timestamps.
 
 ```bash
 curl http://localhost:8080/kafka/topic/{topic}/partitions
@@ -51,7 +51,7 @@ curl http://localhost:8080/kafka/topic/{topic}/partitions
 
 **Example:**
 ```bash
-curl http://localhost:8080/kafka/topic/user-events/partitions
+curl http://localhost:8080/kafka/topic/birth.register.avro/partitions
 ```
 
 **Response:**
@@ -60,14 +60,18 @@ curl http://localhost:8080/kafka/topic/user-events/partitions
   {
     "partition": 0,
     "startOffset": 0,
-    "endOffset": 1523,
-    "messageCount": 1523
+    "endOffset": 5487,
+    "messageCount": 5487,
+    "firstMessageTimestamp": "2025-11-01T10:30:00.000Z",
+    "lastMessageTimestamp": "2025-12-07T17:45:30.123Z"
   },
   {
     "partition": 1,
     "startOffset": 0,
-    "endOffset": 1487,
-    "messageCount": 1487
+    "endOffset": 4892,
+    "messageCount": 4892,
+    "firstMessageTimestamp": "2025-11-01T10:30:05.000Z",
+    "lastMessageTimestamp": "2025-12-07T17:44:55.456Z"
   }
 ]
 ```
@@ -81,22 +85,22 @@ curl "http://localhost:8080/kafka/message?topic={topic}&partition={partition}&of
 
 **Example:**
 ```bash
-curl "http://localhost:8080/kafka/message?topic=user-events&partition=0&offset=100"
+curl "http://localhost:8080/kafka/message?topic=birth.register.avro&partition=0&offset=5487"
 ```
 
 **With custom schema subject:**
 ```bash
-curl "http://localhost:8080/kafka/message?topic=user-events&partition=0&offset=100&schemaSubject=UserEvent-value"
+curl "http://localhost:8080/kafka/message?topic=birth.register.avro&partition=0&offset=5487&schemaSubject=birth.register.avro-value"
 ```
 
 **Response:**
 ```json
 {
-  "topic": "user-events",
+  "topic": "birth.register.avro",
   "partition": 0,
-  "offset": 100,
-  "timestamp": 1638316800000,
-  "payload": "{\"userId\":\"user123\",\"eventType\":\"LOGIN\",\"timestamp\":1638316800000}"
+  "offset": 5487,
+  "timestamp": "2025-12-07T14:06:27.560Z",
+  "payload": "{\"id\":5487,\"name\":\"yHTYS\",\"sex\":\"M\",\"dob\":20420,\"town\":\"Dublin\",\"registrationTime\":1765041987560,\"weight\":\"AKE=\"}"
 }
 ```
 
@@ -109,59 +113,122 @@ curl "http://localhost:8080/kafka/messages/timestamp-range?topic={topic}&partiti
 
 **Example - All messages in range:**
 ```bash
-curl "http://localhost:8080/kafka/messages/timestamp-range?topic=user-events&partition=0&start=1638316800000&end=1638320400000"
+curl "http://localhost:8080/kafka/messages/timestamp-range?topic=birth.register.avro&partition=0&start=2025-12-01T00:00:00Z&end=2025-12-07T23:59:59Z"
 ```
 
-**Example - Filter by JSONPath:**
+**Example - Filter by town (Dublin births only):**
 ```bash
-curl "http://localhost:8080/kafka/messages/timestamp-range?topic=user-events&partition=0&start=1638316800000&end=1638320400000&jsonPath=$[?(@.eventType=='LOGIN')]"
+curl "http://localhost:8080/kafka/messages/timestamp-range?topic=birth.register.avro&partition=0&start=2025-12-01T00:00:00Z&end=2025-12-07T23:59:59Z&jsonPath=%24%5B%3F%28%40.town%3D%3D%27Dublin%27%29%5D"
 ```
+> JSONPath: `$[?(@.town=='Dublin')]` (URL-encoded)
+
+**Example - Filter by sex (Male births only):**
+```bash
+curl "http://localhost:8080/kafka/messages/timestamp-range?topic=birth.register.avro&partition=0&start=2025-12-01T00:00:00Z&end=2025-12-07T23:59:59Z&jsonPath=%24%5B%3F%28%40.sex%3D%3D%27M%27%29%5D"
+```
+> JSONPath: `$[?(@.sex=='M')]` (URL-encoded)
+
+**Example - Using curl with --data-urlencode (easier):**
+```bash
+curl -G "http://localhost:8080/kafka/messages/timestamp-range" \
+  --data-urlencode "topic=birth.register.avro" \
+  --data-urlencode "partition=0" \
+  --data-urlencode "start=2025-12-01T00:00:00Z" \
+  --data-urlencode "end=2025-12-07T23:59:59Z" \
+  --data-urlencode "jsonPath=\$[?(@.town=='Dublin')]"
+```
+
+**Example - Using Postman:**
+
+1. Create a new **GET** request
+2. Set the URL to: `http://localhost:8080/kafka/messages/timestamp-range`
+3. Go to the **Params** tab and add the following key-value pairs:
+
+| Key           | Value                          |
+|---------------|--------------------------------|
+| `topic`       | `birth.register.avro`          |
+| `partition`   | `0`                            |
+| `start`       | `2025-12-01T00:00:00Z`         |
+| `end`         | `2025-12-07T23:59:59Z`         |
+| `jsonPath`    | `$[?(@.town=='Dublin')]`       |
+
+> **Note:** Postman automatically URL-encodes the parameter values, so you can enter the JSONPath expression directly without manual encoding.
+
+![Postman Params Tab](https://learning.postman.com/docs/sending-requests/requests/#sending-parameters)
 
 **Response:**
 ```json
 [
   {
-    "topic": "user-events",
+    "topic": "birth.register.avro",
     "partition": 0,
-    "offset": 100,
-    "timestamp": 1638316850000,
-    "payload": "{\"userId\":\"user123\",\"eventType\":\"LOGIN\"}"
+    "offset": 5485,
+    "timestamp": "2025-12-07T14:05:30.123Z",
+    "payload": "{\"id\":5485,\"name\":\"John\",\"sex\":\"M\",\"dob\":20418,\"town\":\"Dublin\",\"registrationTime\":1765041930123,\"weight\":\"AKA=\"}"
   },
   {
-    "topic": "user-events",
+    "topic": "birth.register.avro",
     "partition": 0,
-    "offset": 105,
-    "timestamp": 1638317000000,
-    "payload": "{\"userId\":\"user456\",\"eventType\":\"LOGIN\"}"
+    "offset": 5487,
+    "timestamp": "2025-12-07T14:06:27.560Z",
+    "payload": "{\"id\":5487,\"name\":\"yHTYS\",\"sex\":\"M\",\"dob\":20420,\"town\":\"Dublin\",\"registrationTime\":1765041987560,\"weight\":\"AKE=\"}"
   }
 ]
 ```
 
 ## JSONPath Examples
 
-### Filter by field value
+> **Important:** When using JSONPath in URLs, special characters must be URL-encoded.
+> Use `curl -G --data-urlencode` for easier encoding, or encode manually.
+
+### URL Encoding Reference
+| Character | Encoded |
+|-----------|---------|
+| `$`       | `%24`   |
+| `[`       | `%5B`   |
+| `]`       | `%5D`   |
+| `@`       | `%40`   |
+| `(`       | `%28`   |
+| `)`       | `%29`   |
+| `=`       | `%3D`   |
+| `'`       | `%27`   |
+| ` ` (space) | `%20` |
+
+### Filter by field value (births in Dublin)
 ```
-$[?(@.eventType == 'LOGIN')]
+$[?(@.town == 'Dublin')]
 ```
 
-### Filter by numeric comparison
+### Filter by sex
 ```
-$[?(@.amount > 100)]
-```
-
-### Filter by nested field
-```
-$[?(@.user.role == 'ADMIN')]
+$[?(@.sex == 'M')]
+$[?(@.sex == 'F')]
 ```
 
-### Multiple conditions
+### Filter by numeric comparison (id greater than 5000)
 ```
-$[?(@.eventType == 'PURCHASE' && @.amount > 1000)]
+$[?(@.id > 5000)]
+```
+
+### Filter by date of birth (dob is days since epoch)
+```
+$[?(@.dob > 20000)]
+```
+
+### Multiple conditions (Male births in Dublin)
+```
+$[?(@.sex == 'M' && @.town == 'Dublin')]
 ```
 
 ### Check field exists
 ```
-$[?(@.errorCode)]
+$[?(@.weight)]
+```
+
+### Filter by name pattern (names starting with 'J')
+Note: JSONPath has limited regex support, exact match works best:
+```
+$[?(@.name == 'John')]
 ```
 
 ## Configuration

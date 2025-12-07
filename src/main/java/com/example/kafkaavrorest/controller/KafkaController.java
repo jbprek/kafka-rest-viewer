@@ -4,6 +4,7 @@ import com.example.kafkaavrorest.model.MessageInfo;
 import com.example.kafkaavrorest.service.KafkaMessageService;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -36,11 +37,13 @@ public class KafkaController {
     public List<MessageInfo> getMessagesByTimestampRange(
             @RequestParam String topic,
             @RequestParam int partition,
-            @RequestParam long start,
-            @RequestParam long end,
+            @RequestParam String start,
+            @RequestParam String end,
             @RequestParam(required = false) String schemaSubject,
             @RequestParam(required = false) String jsonPath
     ) {
-        return kafkaMessageService.getMessagesByTimestampRange(topic, partition, start, end, schemaSubject, jsonPath);
+        long startTimestamp = Instant.parse(start).toEpochMilli();
+        long endTimestamp = Instant.parse(end).toEpochMilli();
+        return kafkaMessageService.getMessagesByTimestampRange(topic, partition, startTimestamp, endTimestamp, schemaSubject, jsonPath);
     }
 }

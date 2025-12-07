@@ -14,10 +14,16 @@ import org.apache.kafka.common.TopicPartition;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @Service
 public class KafkaMessageService {
+
+    private static final DateTimeFormatter ISO_FORMATTER =
+        DateTimeFormatter.ISO_INSTANT.withZone(ZoneOffset.UTC);
 
     private final KafkaClientFactory kafkaClientFactory;
     private final SchemaService schemaService;
@@ -28,7 +34,9 @@ public class KafkaMessageService {
     }
 
     public List<Map<String, Object>> getPartitionInfo(String topic) {
-        try (AdminClient admin = kafkaClientFactory.createAdminClient()) {
+        try (AdminClient admin = kafkaClientFactory.createAdminClient();
+             KafkaConsumer<byte[], byte[]> consumer = kafkaClientFactory.createKafkaConsumer()) {
+
             TopicDescription desc = admin.describeTopics(List.of(topic))
                     .allTopicNames().get().get(topic);
 
@@ -41,12 +49,34 @@ public class KafkaMessageService {
                 long end = admin.listOffsets(Map.of(tp, OffsetSpec.latest()))
                         .all().get().get(tp).offset();
 
-                info.add(Map.of(
-                        "partition", partitionInfo.partition(),
-                        "startOffset", start,
-                        "endOffset", end,
-                        "messageCount", end - start
-                ));
+                Map<String, Object> partitionData = new LinkedHashMap<>();
+                partitionData.put("partition", partitionInfo.partition());
+                partitionData.put("startOffset", start);
+                partitionData.put("endOffset", end);
+                partitionData.put("messageCount", end - start);
+
+                // Get timestamps of first and last messages if partition is not empty
+                if (end > start) {
+                    consumer.assign(List.of(tp));
+
+                    // Get first message timestamp
+                    consumer.seek(tp, start);
+                    ConsumerRecords<byte[], byte[]> firstRecords = consumer.poll(Duration.ofSeconds(2));
+                    if (!firstRecords.isEmpty()) {
+                        long firstTimestamp = firstRecords.iterator().next().timestamp();
+                        partitionData.put("firstMessageTimestamp", ISO_FORMATTER.format(Instant.ofEpochMilli(firstTimestamp)));
+                    }
+
+                    // Get last message timestamp (end - 1 is the last message offset)
+                    consumer.seek(tp, end - 1);
+                    ConsumerRecords<byte[], byte[]> lastRecords = consumer.poll(Duration.ofSeconds(2));
+                    if (!lastRecords.isEmpty()) {
+                        long lastTimestamp = lastRecords.iterator().next().timestamp();
+                        partitionData.put("lastMessageTimestamp", ISO_FORMATTER.format(Instant.ofEpochMilli(lastTimestamp)));
+                    }
+                }
+
+                info.add(partitionData);
             }
             return info;
         } catch (Exception e) {
@@ -68,7 +98,7 @@ public class KafkaMessageService {
                             consumerRecord.value()
                     );
                     String json = AvroToJsonConverter.convert(genericRecord);
-                    return new MessageInfo(topic, partition, offset, json, consumerRecord.timestamp());
+                    return MessageInfo.create(topic, partition, offset, json, consumerRecord.timestamp());
                 }
             }
             return null;
@@ -100,7 +130,7 @@ public class KafkaMessageService {
                     );
                     String json = AvroToJsonConverter.convert(genericRecord);
                     if (jsonPath == null || JsonPathFilter.matches(json, jsonPath)) {
-                        result.add(new MessageInfo(
+                        result.add(MessageInfo.create(
                                 consumerRecord.topic(),
                                 consumerRecord.partition(),
                                 consumerRecord.offset(),

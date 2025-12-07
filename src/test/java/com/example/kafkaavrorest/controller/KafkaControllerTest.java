@@ -37,7 +37,7 @@ public class KafkaControllerTest {
 
     @Test
     public void testGetMessage() {
-        MessageInfo mock = new MessageInfo("topic", 0, 1L, "{}", 123456);
+        MessageInfo mock = MessageInfo.create("topic", 0, 1L, "{}", 123456L);
         when(service.getMessageAtOffset("topic", 0, 1L, null)).thenReturn(mock);
         var result = controller.getMessage("topic", 0, 1L, null);
         assertNotNull(result);
@@ -47,8 +47,8 @@ public class KafkaControllerTest {
     @Test
     public void testGetMessagesByTimestampRange() {
         when(service.getMessagesByTimestampRange("topic", 0, 1000L, 2000L, null, null))
-                .thenReturn(List.of(new MessageInfo("topic", 0, 2L, "{}", 1500L)));
-        var result = controller.getMessagesByTimestampRange("topic", 0, 1000L, 2000L, null, null);
+                .thenReturn(List.of(MessageInfo.create("topic", 0, 2L, "{}", 1500L)));
+        var result = controller.getMessagesByTimestampRange("topic", 0, "1970-01-01T00:00:01Z", "1970-01-01T00:00:02Z", null, null);
         assertEquals(1, result.size());
     }
 }
