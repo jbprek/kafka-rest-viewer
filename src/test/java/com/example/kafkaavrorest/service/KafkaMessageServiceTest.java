@@ -51,9 +51,10 @@ import static org.mockito.Mockito.*;
 
         when(schemaService.deserialize(any(), any())).thenReturn(entry);
 
-        // Just checking that conversion doesn't throw and returns JSON
+        // Check that conversion produces the expected decimal format (unscaledValue/scale)
         String json = com.example.kafkaavrorest.util.AvroToJsonConverter.convert(entry);
-        assertTrue(json.contains("1234.56"));
+        // Decimal 1234.56 has unscaledValue=123456 and scale=2, so output is "123456/2"
+        assertTrue(json.contains("123456/2"));
     }
 
     @Test

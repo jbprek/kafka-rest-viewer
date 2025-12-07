@@ -100,7 +100,20 @@ curl "http://localhost:8080/kafka/message?topic=birth.register.avro&partition=0&
   "partition": 0,
   "offset": 5487,
   "timestamp": "2025-12-07T14:06:27.560Z",
-  "payload": "{\"id\":5487,\"name\":\"yHTYS\",\"sex\":\"M\",\"dob\":20420,\"town\":\"Dublin\",\"registrationTime\":1765041987560,\"weight\":\"AKE=\"}"
+  "payload": "{\"id\":{\"long\":5487},\"name\":{\"string\":\"yHTYS\"},\"sex\":{\"string\":\"M\"},\"dob\":{\"int.date\":\"2025-11-28T00:00:00Z\"},\"town\":{\"string\":\"Dublin\"},\"registrationTime\":{\"long.timestamp-millis\":\"2025-12-07T14:06:27.560Z\"},\"weight\":{\"bytes.decimal\":\"584/2\"}}"
+}
+```
+
+**Formatted payload:**
+```json
+{
+  "id": {"long": 5487},
+  "name": {"string": "yHTYS"},
+  "sex": {"string": "M"},
+  "dob": {"int.date": "2025-11-28T00:00:00Z"},
+  "town": {"string": "Dublin"},
+  "registrationTime": {"long.timestamp-millis": "2025-12-07T14:06:27.560Z"},
+  "weight": {"bytes.decimal": "584/2"}
 }
 ```
 
@@ -108,25 +121,36 @@ curl "http://localhost:8080/kafka/message?topic=birth.register.avro&partition=0&
 Retrieves all messages within a timestamp range, with optional JSONPath filtering.
 
 ```bash
-curl "http://localhost:8080/kafka/messages/timestamp-range?topic={topic}&partition={partition}&start={startTimestamp}&end={endTimestamp}&schemaSubject={optional}&jsonPath={optional}"
+curl "http://localhost:8080/kafka/messages/timestamp-range?topic={topic}&partition={partition}&start={startTimestamp}&end={endTimestamp}&schemaSubject={optional}&jsonPath={optional}&count={optional}"
 ```
+
+**Parameters:**
+| Parameter      | Required | Description |
+|----------------|----------|-------------|
+| `topic`        | Yes      | Kafka topic name |
+| `partition`    | Yes      | Partition number |
+| `start`        | Yes      | Start timestamp (ISO 8601 format, e.g., `2025-12-01T00:00:00Z`) |
+| `end`          | Yes      | End timestamp (ISO 8601 format, e.g., `2025-12-07T23:59:59Z`) |
+| `schemaSubject`| No       | Schema subject name (defaults to `{topic}-value`) |
+| `jsonPath`     | No       | JSONPath filter expression |
+| `count`        | No       | If `true`, returns only the count of matching messages |
 
 **Example - All messages in range:**
 ```bash
 curl "http://localhost:8080/kafka/messages/timestamp-range?topic=birth.register.avro&partition=0&start=2025-12-01T00:00:00Z&end=2025-12-07T23:59:59Z"
 ```
 
-**Example - Filter by town (Dublin births only):**
+**Example - Filter by town (Cork births only):**
 ```bash
-curl "http://localhost:8080/kafka/messages/timestamp-range?topic=birth.register.avro&partition=0&start=2025-12-01T00:00:00Z&end=2025-12-07T23:59:59Z&jsonPath=%24%5B%3F%28%40.town%3D%3D%27Dublin%27%29%5D"
+curl "http://localhost:8080/kafka/messages/timestamp-range?topic=birth.register.avro&partition=0&start=2025-12-01T00:00:00Z&end=2025-12-07T23:59:59Z&jsonPath=%24%5B%3F%28%40.town.string%3D%3D%27Cork%27%29%5D"
 ```
-> JSONPath: `$[?(@.town=='Dublin')]` (URL-encoded)
+> JSONPath: `$[?(@.town.string=='Dublin')]` (URL-encoded)
 
 **Example - Filter by sex (Male births only):**
 ```bash
-curl "http://localhost:8080/kafka/messages/timestamp-range?topic=birth.register.avro&partition=0&start=2025-12-01T00:00:00Z&end=2025-12-07T23:59:59Z&jsonPath=%24%5B%3F%28%40.sex%3D%3D%27M%27%29%5D"
+curl "http://localhost:8080/kafka/messages/timestamp-range?topic=birth.register.avro&partition=0&start=2025-12-01T00:00:00Z&end=2025-12-07T23:59:59Z&jsonPath=%24%5B%3F%28%40.sex.string%3D%3D%27M%27%29%5D"
 ```
-> JSONPath: `$[?(@.sex=='M')]` (URL-encoded)
+> JSONPath: `$[?(@.sex.string=='M')]` (URL-encoded)
 
 **Example - Using curl with --data-urlencode (easier):**
 ```bash
@@ -135,7 +159,7 @@ curl -G "http://localhost:8080/kafka/messages/timestamp-range" \
   --data-urlencode "partition=0" \
   --data-urlencode "start=2025-12-01T00:00:00Z" \
   --data-urlencode "end=2025-12-07T23:59:59Z" \
-  --data-urlencode "jsonPath=\$[?(@.town=='Dublin')]"
+  --data-urlencode "jsonPath=\$[?(@.town.string=='Dublin')]"
 ```
 
 **Example - Using Postman:**
@@ -150,11 +174,50 @@ curl -G "http://localhost:8080/kafka/messages/timestamp-range" \
 | `partition`   | `0`                            |
 | `start`       | `2025-12-01T00:00:00Z`         |
 | `end`         | `2025-12-07T23:59:59Z`         |
-| `jsonPath`    | `$[?(@.town=='Dublin')]`       |
+| `jsonPath`    | `$[?(@.town.string=='Dublin')]`|
 
 > **Note:** Postman automatically URL-encodes the parameter values, so you can enter the JSONPath expression directly without manual encoding.
 
 ![Postman Params Tab](https://learning.postman.com/docs/sending-requests/requests/#sending-parameters)
+
+**Example - Count messages only (without fetching data):**
+```bash
+curl "http://localhost:8080/kafka/messages/timestamp-range?topic=birth.register.avro&partition=0&start=2025-12-01T00:00:00Z&end=2025-12-07T23:59:59Z&count=true"
+```
+
+**Count response:**
+```json
+{
+  "topic": "birth.register.avro",
+  "partition": 0,
+  "start": "2025-12-01T00:00:00Z",
+  "end": "2025-12-07T23:59:59Z",
+  "count": 1523
+}
+```
+
+**Example - Count with JSONPath filter (count Dublin births only):**
+```bash
+curl -G "http://localhost:8080/kafka/messages/timestamp-range" \
+  --data-urlencode "topic=birth.register.avro" \
+  --data-urlencode "partition=0" \
+  --data-urlencode "start=2025-12-01T00:00:00Z" \
+  --data-urlencode "end=2025-12-07T23:59:59Z" \
+  --data-urlencode "jsonPath=\$[?(@.town.string=='Dublin')]" \
+  --data-urlencode "count=true"
+```
+
+**Count with filter response:**
+```json
+{
+  "topic": "birth.register.avro",
+  "partition": 0,
+  "start": "2025-12-01T00:00:00Z",
+  "end": "2025-12-07T23:59:59Z",
+  "jsonPath": "$[?(@.town.string=='Dublin')]",
+  "count": 342
+}
+```
 
 **Response:**
 ```json
@@ -164,17 +227,37 @@ curl -G "http://localhost:8080/kafka/messages/timestamp-range" \
     "partition": 0,
     "offset": 5485,
     "timestamp": "2025-12-07T14:05:30.123Z",
-    "payload": "{\"id\":5485,\"name\":\"John\",\"sex\":\"M\",\"dob\":20418,\"town\":\"Dublin\",\"registrationTime\":1765041930123,\"weight\":\"AKA=\"}"
+    "payload": "{\"id\":{\"long\":5485},\"name\":{\"string\":\"John\"},\"sex\":{\"string\":\"M\"},\"dob\":{\"int.date\":\"2025-11-26T00:00:00Z\"},\"town\":{\"string\":\"Dublin\"},\"registrationTime\":{\"long.timestamp-millis\":\"2025-12-07T14:05:30.123Z\"},\"weight\":{\"bytes.decimal\":\"320/2\"}}"
   },
   {
     "topic": "birth.register.avro",
     "partition": 0,
     "offset": 5487,
     "timestamp": "2025-12-07T14:06:27.560Z",
-    "payload": "{\"id\":5487,\"name\":\"yHTYS\",\"sex\":\"M\",\"dob\":20420,\"town\":\"Dublin\",\"registrationTime\":1765041987560,\"weight\":\"AKE=\"}"
+    "payload": "{\"id\":{\"long\":5487},\"name\":{\"string\":\"yHTYS\"},\"sex\":{\"string\":\"M\"},\"dob\":{\"int.date\":\"2025-11-28T00:00:00Z\"},\"town\":{\"string\":\"Dublin\"},\"registrationTime\":{\"long.timestamp-millis\":\"2025-12-07T14:06:27.560Z\"},\"weight\":{\"bytes.decimal\":\"584/2\"}}"
   }
 ]
 ```
+
+**Formatted payload example:**
+```json
+{
+  "id": {"long": 5487},
+  "name": {"string": "yHTYS"},
+  "sex": {"string": "M"},
+  "dob": {"int.date": "2025-11-28T00:00:00Z"},
+  "town": {"string": "Dublin"},
+  "registrationTime": {"long.timestamp-millis": "2025-12-07T14:06:27.560Z"},
+  "weight": {"bytes.decimal": "584/2"}
+}
+```
+
+> **Note on Type Specifiers:**
+> - `{"long": value}` - Long integer
+> - `{"string": value}` - String value
+> - `{"int.date": value}` - Date logical type (ISO timestamp at midnight UTC)
+> - `{"long.timestamp-millis": value}` - Timestamp in milliseconds (ISO format)
+> - `{"bytes.decimal": "unscaled/scale"}` - Decimal as unscaled value and scale
 
 ## JSONPath Examples
 
@@ -196,28 +279,23 @@ curl -G "http://localhost:8080/kafka/messages/timestamp-range" \
 
 ### Filter by field value (births in Dublin)
 ```
-$[?(@.town == 'Dublin')]
+$[?(@.town.string == 'Dublin')]
 ```
 
 ### Filter by sex
 ```
-$[?(@.sex == 'M')]
-$[?(@.sex == 'F')]
+$[?(@.sex.string == 'M')]
+$[?(@.sex.string == 'F')]
 ```
 
 ### Filter by numeric comparison (id greater than 5000)
 ```
-$[?(@.id > 5000)]
-```
-
-### Filter by date of birth (dob is days since epoch)
-```
-$[?(@.dob > 20000)]
+$[?(@.id.long > 5000)]
 ```
 
 ### Multiple conditions (Male births in Dublin)
 ```
-$[?(@.sex == 'M' && @.town == 'Dublin')]
+$[?(@.sex.string == 'M' && @.town.string == 'Dublin')]
 ```
 
 ### Check field exists
@@ -228,7 +306,7 @@ $[?(@.weight)]
 ### Filter by name pattern (names starting with 'J')
 Note: JSONPath has limited regex support, exact match works best:
 ```
-$[?(@.name == 'John')]
+$[?(@.name.string == 'John')]
 ```
 
 ## Configuration

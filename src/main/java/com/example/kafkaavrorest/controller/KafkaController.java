@@ -5,6 +5,7 @@ import com.example.kafkaavrorest.service.KafkaMessageService;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -34,16 +35,35 @@ public class KafkaController {
     }
 
     @GetMapping("/messages/timestamp-range")
-    public List<MessageInfo> getMessagesByTimestampRange(
+    public Object getMessagesByTimestampRange(
             @RequestParam String topic,
             @RequestParam int partition,
             @RequestParam String start,
             @RequestParam String end,
             @RequestParam(required = false) String schemaSubject,
-            @RequestParam(required = false) String jsonPath
+            @RequestParam(required = false) String jsonPath,
+            @RequestParam(required = false) Boolean count
     ) {
         long startTimestamp = Instant.parse(start).toEpochMilli();
         long endTimestamp = Instant.parse(end).toEpochMilli();
-        return kafkaMessageService.getMessagesByTimestampRange(topic, partition, startTimestamp, endTimestamp, schemaSubject, jsonPath);
+
+        if (Boolean.TRUE.equals(count)) {
+            long messageCount = kafkaMessageService.countMessagesByTimestampRange(
+                    topic, partition, startTimestamp, endTimestamp, schemaSubject, jsonPath);
+
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("topic", topic);
+            result.put("partition", partition);
+            result.put("start", start);
+            result.put("end", end);
+            if (jsonPath != null) {
+                result.put("jsonPath", jsonPath);
+            }
+            result.put("count", messageCount);
+            return result;
+        }
+
+        return kafkaMessageService.getMessagesByTimestampRange(
+                topic, partition, startTimestamp, endTimestamp, schemaSubject, jsonPath);
     }
 }

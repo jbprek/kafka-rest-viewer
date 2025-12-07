@@ -144,6 +144,43 @@ public class KafkaMessageService {
         return result;
     }
 
+    public long countMessagesByTimestampRange(String topic, int partition, long startTimestamp, long endTimestamp, String schemaSubject, String jsonPath) {
+        long count = 0;
+        try (KafkaConsumer<byte[], byte[]> consumer = kafkaClientFactory.createKafkaConsumer()) {
+            TopicPartition tp = new TopicPartition(topic, partition);
+            consumer.assign(List.of(tp));
+            consumer.seek(tp, startOffsetForTimestamp(consumer, tp, startTimestamp));
+
+            boolean done = false;
+            while (!done) {
+                ConsumerRecords<byte[], byte[]> records = consumer.poll(Duration.ofMillis(500));
+                if (records.isEmpty()) {
+                    done = true;
+                    break;
+                }
+                for (ConsumerRecord<byte[], byte[]> consumerRecord : records) {
+                    if (consumerRecord.timestamp() > endTimestamp) {
+                        done = true;
+                        break;
+                    }
+                    if (jsonPath == null) {
+                        count++;
+                    } else {
+                        GenericRecord genericRecord = schemaService.deserialize(
+                                schemaSubject != null ? schemaSubject : topic + "-value",
+                                consumerRecord.value()
+                        );
+                        String json = AvroToJsonConverter.convert(genericRecord);
+                        if (JsonPathFilter.matches(json, jsonPath)) {
+                            count++;
+                        }
+                    }
+                }
+            }
+        }
+        return count;
+    }
+
     private long startOffsetForTimestamp(KafkaConsumer<byte[], byte[]> consumer, TopicPartition tp, long timestamp) {
         var offsets = consumer.offsetsForTimes(Map.of(tp, timestamp));
         var offsetAndTimestamp = offsets.get(tp);

@@ -45,10 +45,22 @@ class KafkaControllerTest {
     }
 
     @Test
-    void testGetMessagesByTimestampRange() {
+    public void testGetMessagesByTimestampRange() {
         when(service.getMessagesByTimestampRange("topic", 0, 1000L, 2000L, null, null))
                 .thenReturn(List.of(MessageInfo.create("topic", 0, 2L, "{}", 1500L)));
-        var result = controller.getMessagesByTimestampRange("topic", 0, "1970-01-01T00:00:01Z", "1970-01-01T00:00:02Z", null, null);
-        assertEquals(1, result.size());
+        var result = controller.getMessagesByTimestampRange("topic", 0, "1970-01-01T00:00:01Z", "1970-01-01T00:00:02Z", null, null, null);
+        assertTrue(result instanceof List);
+        assertEquals(1, ((List<?>) result).size());
+    }
+
+    @Test
+    public void testGetMessagesByTimestampRangeCount() {
+        when(service.countMessagesByTimestampRange("topic", 0, 1000L, 2000L, null, null))
+                .thenReturn(5L);
+        var result = controller.getMessagesByTimestampRange("topic", 0, "1970-01-01T00:00:01Z", "1970-01-01T00:00:02Z", null, null, true);
+        assertTrue(result instanceof java.util.Map);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> countResult = (Map<String, Object>) result;
+        assertEquals(5L, countResult.get("count"));
     }
 }
