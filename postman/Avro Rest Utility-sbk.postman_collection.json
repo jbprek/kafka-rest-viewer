@@ -1,0 +1,109 @@
+{
+	"info": {
+		"_postman_id": "348b10f8-fb63-4f67-97b5-2270937ed378",
+		"name": "Avro Rest Utility-sbk",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "1408280"
+	},
+	"item": [
+		{
+			"name": "Partition Info",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/kafka/topic/birth.register.avro/partitions",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"kafka",
+						"topic",
+						"birth.register.avro",
+						"partitions"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Fetch Message By offset",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/kafka/message?topic=birth.register.avro&partition=1&offset=0",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"kafka",
+						"message"
+					],
+					"query": [
+						{
+							"key": "topic",
+							"value": "birth.register.avro"
+						},
+						{
+							"key": "partition",
+							"value": "1"
+						},
+						{
+							"key": "offset",
+							"value": "0"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Filter on timerrange and town = Cork",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8080/kafka/messages/timestamp-range?topic=birth.register.avro&partition=0&start=2025-12-07T00:00:00Z&end=2025-12-07T23:59:59Z&jsonPath=%24%5B%3F%28%40.town.string%3D%3D%27Cork%27%29%5D",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8080",
+					"path": [
+						"kafka",
+						"messages",
+						"timestamp-range"
+					],
+					"query": [
+						{
+							"key": "topic",
+							"value": "birth.register.avro"
+						},
+						{
+							"key": "partition",
+							"value": "0"
+						},
+						{
+							"key": "start",
+							"value": "2025-12-07T00:00:00Z"
+						},
+						{
+							"key": "end",
+							"value": "2025-12-07T23:59:59Z"
+						},
+						{
+							"key": "jsonPath",
+							"value": "%24%5B%3F%28%40.town.string%3D%3D%27Cork%27%29%5D"
+						}
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}
