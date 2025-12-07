@@ -150,15 +150,13 @@ public class AvroToJsonConverter {
             }
             case "decimal" -> {
                 // Decimal is stored as ByteBuffer with precision and scale from schema
-                // Output as "unscaledValue/scale" format
+                // Output as actual decimal number
                 if (value instanceof ByteBuffer buffer) {
                     LogicalTypes.Decimal decimalType = (LogicalTypes.Decimal) logicalType;
                     BigDecimal decimal = DECIMAL_CONVERSION.fromBytes(buffer.duplicate(), schema, decimalType);
-                    String decimalStr = decimal.unscaledValue() + "/" + decimal.scale();
-                    yield mapper.valueToTree(decimalStr);
+                    yield mapper.valueToTree(decimal);
                 } else if (value instanceof BigDecimal bigDecimal) {
-                    String decimalStr = bigDecimal.unscaledValue() + "/" + bigDecimal.scale();
-                    yield mapper.valueToTree(decimalStr);
+                    yield mapper.valueToTree(bigDecimal);
                 }
                 yield mapper.valueToTree(value);
             }

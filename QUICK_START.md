@@ -100,7 +100,7 @@ curl "http://localhost:8080/kafka/message?topic=birth.register.avro&partition=0&
   "partition": 0,
   "offset": 5487,
   "timestamp": "2025-12-07T14:06:27.560Z",
-  "payload": "{\"id\":{\"long\":5487},\"name\":{\"string\":\"yHTYS\"},\"sex\":{\"string\":\"M\"},\"dob\":{\"int.date\":\"2025-11-28T00:00:00Z\"},\"town\":{\"string\":\"Dublin\"},\"registrationTime\":{\"long.timestamp-millis\":\"2025-12-07T14:06:27.560Z\"},\"weight\":{\"bytes.decimal\":\"584/2\"}}"
+  "payload": "{\"id\":{\"long\":5487},\"name\":{\"string\":\"yHTYS\"},\"sex\":{\"string\":\"M\"},\"dob\":{\"int.date\":\"2025-11-28T00:00:00Z\"},\"town\":{\"string\":\"Dublin\"},\"registrationTime\":{\"long.timestamp-millis\":\"2025-12-07T14:06:27.560Z\"},\"weight\":{\"bytes.decimal\":5.84}}"
 }
 ```
 
@@ -113,7 +113,7 @@ curl "http://localhost:8080/kafka/message?topic=birth.register.avro&partition=0&
   "dob": {"int.date": "2025-11-28T00:00:00Z"},
   "town": {"string": "Dublin"},
   "registrationTime": {"long.timestamp-millis": "2025-12-07T14:06:27.560Z"},
-  "weight": {"bytes.decimal": "584/2"}
+  "weight": {"bytes.decimal": 5.84}
 }
 ```
 
@@ -227,14 +227,14 @@ curl -G "http://localhost:8080/kafka/messages/timestamp-range" \
     "partition": 0,
     "offset": 5485,
     "timestamp": "2025-12-07T14:05:30.123Z",
-    "payload": "{\"id\":{\"long\":5485},\"name\":{\"string\":\"John\"},\"sex\":{\"string\":\"M\"},\"dob\":{\"int.date\":\"2025-11-26T00:00:00Z\"},\"town\":{\"string\":\"Dublin\"},\"registrationTime\":{\"long.timestamp-millis\":\"2025-12-07T14:05:30.123Z\"},\"weight\":{\"bytes.decimal\":\"320/2\"}}"
+    "payload": "{\"id\":{\"long\":5485},\"name\":{\"string\":\"John\"},\"sex\":{\"string\":\"M\"},\"dob\":{\"int.date\":\"2025-11-26T00:00:00Z\"},\"town\":{\"string\":\"Dublin\"},\"registrationTime\":{\"long.timestamp-millis\":\"2025-12-07T14:05:30.123Z\"},\"weight\":{\"bytes.decimal\":3.20}}"
   },
   {
     "topic": "birth.register.avro",
     "partition": 0,
     "offset": 5487,
     "timestamp": "2025-12-07T14:06:27.560Z",
-    "payload": "{\"id\":{\"long\":5487},\"name\":{\"string\":\"yHTYS\"},\"sex\":{\"string\":\"M\"},\"dob\":{\"int.date\":\"2025-11-28T00:00:00Z\"},\"town\":{\"string\":\"Dublin\"},\"registrationTime\":{\"long.timestamp-millis\":\"2025-12-07T14:06:27.560Z\"},\"weight\":{\"bytes.decimal\":\"584/2\"}}"
+    "payload": "{\"id\":{\"long\":5487},\"name\":{\"string\":\"yHTYS\"},\"sex\":{\"string\":\"M\"},\"dob\":{\"int.date\":\"2025-11-28T00:00:00Z\"},\"town\":{\"string\":\"Dublin\"},\"registrationTime\":{\"long.timestamp-millis\":\"2025-12-07T14:06:27.560Z\"},\"weight\":{\"bytes.decimal\":5.84}}"
   }
 ]
 ```
@@ -248,7 +248,7 @@ curl -G "http://localhost:8080/kafka/messages/timestamp-range" \
   "dob": {"int.date": "2025-11-28T00:00:00Z"},
   "town": {"string": "Dublin"},
   "registrationTime": {"long.timestamp-millis": "2025-12-07T14:06:27.560Z"},
-  "weight": {"bytes.decimal": "584/2"}
+  "weight": {"bytes.decimal": 5.84}
 }
 ```
 
@@ -257,7 +257,7 @@ curl -G "http://localhost:8080/kafka/messages/timestamp-range" \
 > - `{"string": value}` - String value
 > - `{"int.date": value}` - Date logical type (ISO timestamp at midnight UTC)
 > - `{"long.timestamp-millis": value}` - Timestamp in milliseconds (ISO format)
-> - `{"bytes.decimal": "unscaled/scale"}` - Decimal as unscaled value and scale
+> - `{"bytes.decimal": value}` - Decimal number
 
 ## JSONPath Examples
 

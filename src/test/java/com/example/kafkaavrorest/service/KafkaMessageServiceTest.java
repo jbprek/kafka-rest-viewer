@@ -51,10 +51,10 @@ import static org.mockito.Mockito.*;
 
         when(schemaService.deserialize(any(), any())).thenReturn(entry);
 
-        // Check that conversion produces the expected decimal format (unscaledValue/scale)
+        // Check that conversion produces the expected decimal format (actual decimal number)
         String json = com.example.kafkaavrorest.util.AvroToJsonConverter.convert(entry);
-        // Decimal 1234.56 has unscaledValue=123456 and scale=2, so output is "123456/2"
-        assertTrue(json.contains("123456/2"));
+        // Decimal 1234.56 should be output as 1234.56
+        assertTrue(json.contains("1234.56"));
     }
 
     @Test
