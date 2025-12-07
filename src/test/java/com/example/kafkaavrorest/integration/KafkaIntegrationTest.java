@@ -1,8 +1,6 @@
 package com.example.kafkaavrorest.integration;
 
-import com.example.kafkaavrorest.service.KafkaClientFactory;
 import com.example.kafkaavrorest.service.KafkaMessageService;
-import com.example.kafkaavrorest.service.SchemaService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -14,16 +12,17 @@ import org.springframework.web.client.RestTemplate;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestPropertySource(properties = {
-    "schema.registry.url=http://localhost:8081",
-    "kafka.bootstrap-servers=localhost:9092"
+        "schema.registry.url=http://localhost:8081",
+        "kafka.bootstrap-servers=localhost:9092"
 })
-public class KafkaIntegrationTest {
+class KafkaIntegrationTest {
 
     @LocalServerPort
     private int port;
@@ -34,15 +33,15 @@ public class KafkaIntegrationTest {
     private final RestTemplate restTemplate = new RestTemplate();
 
     @Test
-    public void testHealthOfPartitionEndpoint() {
+    void testHealthOfPartitionEndpoint() {
         // Mock the service response
         when(kafkaMessageService.getPartitionInfo(anyString())).thenReturn(
-            List.of(Map.of(
-                "partition", 0,
-                "startOffset", 0L,
-                "endOffset", 100L,
-                "messageCount", 100L
-            ))
+                List.of(Map.of(
+                        "partition", 0,
+                        "startOffset", 0L,
+                        "endOffset", 100L,
+                        "messageCount", 100L
+                ))
         );
 
         String baseUrl = "http://localhost:" + port + "/kafka/topic/test-topic/partitions";

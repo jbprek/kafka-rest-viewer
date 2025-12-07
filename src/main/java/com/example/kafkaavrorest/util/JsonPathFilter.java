@@ -7,6 +7,11 @@ import com.jayway.jsonpath.JsonPath;
 import java.util.Collection;
 
 public class JsonPathFilter {
+
+    private JsonPathFilter() {
+        // Utility class
+    }
+
     public static boolean matches(String json, String jsonPathExpression) {
         try {
             Object document = Configuration.defaultConfiguration().jsonProvider().parse(json);

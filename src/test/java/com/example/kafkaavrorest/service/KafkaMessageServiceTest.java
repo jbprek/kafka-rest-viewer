@@ -11,21 +11,21 @@ import java.math.BigDecimal;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-public class KafkaMessageServiceTest {
+ class KafkaMessageServiceTest {
 
     private KafkaMessageService service;
     private KafkaClientFactory kafkaClientFactory;
     private SchemaService schemaService;
 
     @BeforeEach
-    public void setup() {
+     void setup() {
         kafkaClientFactory = mock(KafkaClientFactory.class);
         schemaService = mock(SchemaService.class);
         service = new KafkaMessageService(kafkaClientFactory, schemaService);
     }
 
     @Test
-    public void testLogicalDecimalDeserialization() {
+     void testLogicalDecimalDeserialization() {
         // Schema with logical type: decimal
         String schemaStr = """
         {
@@ -46,32 +46,32 @@ public class KafkaMessageServiceTest {
         """;
         Schema schema = new Schema.Parser().parse(schemaStr);
 
-        GenericRecord record = new GenericData.Record(schema);
-        record.put("amount", new BigDecimal("1234.56"));
+        GenericRecord entry = new GenericData.Record(schema);
+        entry.put("amount", new BigDecimal("1234.56"));
 
-        when(schemaService.deserialize(any(), any())).thenReturn(record);
+        when(schemaService.deserialize(any(), any())).thenReturn(entry);
 
         // Just checking that conversion doesn't throw and returns JSON
-        String json = com.example.kafkaavrorest.util.AvroToJsonConverter.convert(record);
+        String json = com.example.kafkaavrorest.util.AvroToJsonConverter.convert(entry);
         assertTrue(json.contains("1234.56"));
     }
 
     @Test
-    public void testJsonPathFilterMatch() {
+     void testJsonPathFilterMatch() {
         String json = "{\"eventType\":\"LOGIN\",\"user\":{\"id\":\"u1\"}}";
         String path = "$[?(@.eventType == 'LOGIN')]";
         assertTrue(com.example.kafkaavrorest.util.JsonPathFilter.matches(json, path));
     }
 
     @Test
-    public void testJsonPathFilterNoMatch() {
+     void testJsonPathFilterNoMatch() {
         String json = "{\"eventType\":\"LOGOUT\"}";
         String path = "$[?(@.eventType == 'LOGIN')]";
         assertFalse(com.example.kafkaavrorest.util.JsonPathFilter.matches(json, path));
     }
 
     @Test
-    public void testPartitionInfoFallbackOnException() {
+     void testPartitionInfoFallbackOnException() {
         // simulate failure in AdminClient
         when(kafkaClientFactory.createAdminClient()).thenThrow(new RuntimeException("test"));
         assertThrows(RuntimeException.class, () -> service.getPartitionInfo("test-topic"));

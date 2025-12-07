@@ -16,22 +16,25 @@ import java.util.Map;
  * Handles logical types (decimal, date, timestamp) properly.
  */
 public class AvroToJsonConverter {
+    private AvroToJsonConverter() {
+        // Utility class
+    }
 
     private static final ObjectMapper mapper = new ObjectMapper();
 
-    public static String convert(GenericRecord record) {
+    public static String convert(GenericRecord entry) {
         try {
-            ObjectNode jsonNode = convertRecord(record);
+            ObjectNode jsonNode = convertRecord(entry);
             return mapper.writeValueAsString(jsonNode);
         } catch (Exception e) {
             throw new RuntimeException("Failed to convert Avro to JSON", e);
         }
     }
 
-    private static ObjectNode convertRecord(GenericRecord record) {
+    private static ObjectNode convertRecord(GenericRecord entry) {
         ObjectNode node = mapper.createObjectNode();
-        record.getSchema().getFields().forEach(field -> {
-            Object value = record.get(field.name());
+        entry.getSchema().getFields().forEach(field -> {
+            Object value = entry.get(field.name());
             node.set(field.name(), convertValue(value));
         });
         return node;

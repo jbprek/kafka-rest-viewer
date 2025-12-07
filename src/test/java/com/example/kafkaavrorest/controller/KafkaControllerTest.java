@@ -14,7 +14,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-public class KafkaControllerTest {
+class KafkaControllerTest {
 
     @Mock
     private KafkaMessageService service;
@@ -23,12 +23,12 @@ public class KafkaControllerTest {
     private KafkaController controller;
 
     @BeforeEach
-    public void setup() {
+    void setup() {
         MockitoAnnotations.openMocks(this);
     }
 
     @Test
-    public void testGetPartitionInfo() {
+    void testGetPartitionInfo() {
         when(service.getPartitionInfo("test-topic")).thenReturn(List.of(Map.of("partition", 0)));
         var result = controller.getPartitionInfo("test-topic");
         assertEquals(1, result.size());
@@ -36,7 +36,7 @@ public class KafkaControllerTest {
     }
 
     @Test
-    public void testGetMessage() {
+    void testGetMessage() {
         MessageInfo mock = MessageInfo.create("topic", 0, 1L, "{}", 123456L);
         when(service.getMessageAtOffset("topic", 0, 1L, null)).thenReturn(mock);
         var result = controller.getMessage("topic", 0, 1L, null);
@@ -45,7 +45,7 @@ public class KafkaControllerTest {
     }
 
     @Test
-    public void testGetMessagesByTimestampRange() {
+    void testGetMessagesByTimestampRange() {
         when(service.getMessagesByTimestampRange("topic", 0, 1000L, 2000L, null, null))
                 .thenReturn(List.of(MessageInfo.create("topic", 0, 2L, "{}", 1500L)));
         var result = controller.getMessagesByTimestampRange("topic", 0, "1970-01-01T00:00:01Z", "1970-01-01T00:00:02Z", null, null);
