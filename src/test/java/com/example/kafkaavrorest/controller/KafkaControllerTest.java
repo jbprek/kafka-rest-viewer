@@ -13,6 +13,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
 
 class KafkaControllerTest {
 
@@ -46,7 +47,7 @@ class KafkaControllerTest {
 
     @Test
     public void testGetMessagesByTimestampRange() {
-        when(service.getMessagesByTimestampRange("topic", 0, 1000L, 2000L, null, null))
+        when(service.getMessagesByTimestampRange(eq("topic"), eq(0), eq(1000L), eq(2000L), isNull(), isNull()))
                 .thenReturn(List.of(MessageInfo.create("topic", 0, 2L, "{}", 1500L)));
         var result = controller.getMessagesByTimestampRange("topic", 0, "1970-01-01T00:00:01Z", "1970-01-01T00:00:02Z", null, null, null);
         assertTrue(result instanceof List);
@@ -55,12 +56,21 @@ class KafkaControllerTest {
 
     @Test
     public void testGetMessagesByTimestampRangeCount() {
-        when(service.countMessagesByTimestampRange("topic", 0, 1000L, 2000L, null, null))
+        when(service.countMessagesByTimestampRange(eq("topic"), eq(0), eq(1000L), eq(2000L), isNull(), isNull()))
                 .thenReturn(5L);
         var result = controller.getMessagesByTimestampRange("topic", 0, "1970-01-01T00:00:01Z", "1970-01-01T00:00:02Z", null, null, true);
         assertTrue(result instanceof java.util.Map);
         @SuppressWarnings("unchecked")
         Map<String, Object> countResult = (Map<String, Object>) result;
         assertEquals(5L, countResult.get("count"));
+    }
+
+    @Test
+    public void testGetMessagesByTimestampRangeAllPartitions() {
+        when(service.getMessagesByTimestampRange(eq("topic"), isNull(), eq(1000L), eq(2000L), isNull(), isNull()))
+                .thenReturn(List.of(MessageInfo.create("topic", 0, 2L, "{}", 1500L)));
+        var result = controller.getMessagesByTimestampRange("topic", null, "1970-01-01T00:00:01Z", "1970-01-01T00:00:02Z", null, null, null);
+        assertTrue(result instanceof List);
+        assertEquals(1, ((List<?>) result).size());
     }
 }

@@ -37,7 +37,7 @@ public class KafkaController {
     @GetMapping("/messages/timestamp-range")
     public Object getMessagesByTimestampRange(
             @RequestParam String topic,
-            @RequestParam int partition,
+            @RequestParam(required = false) Integer partition,
             @RequestParam String start,
             @RequestParam String end,
             @RequestParam(required = false) String schemaSubject,
@@ -53,7 +53,11 @@ public class KafkaController {
 
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("topic", topic);
-            result.put("partition", partition);
+            if (partition != null) {
+                result.put("partition", partition);
+            } else {
+                result.put("partition", "all");
+            }
             result.put("start", start);
             result.put("end", end);
             if (jsonPath != null) {

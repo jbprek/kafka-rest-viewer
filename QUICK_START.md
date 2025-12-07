@@ -128,16 +128,21 @@ curl "http://localhost:8080/kafka/messages/timestamp-range?topic={topic}&partiti
 | Parameter      | Required | Description |
 |----------------|----------|-------------|
 | `topic`        | Yes      | Kafka topic name |
-| `partition`    | Yes      | Partition number |
+| `partition`    | No       | Partition number (if omitted, searches all partitions) |
 | `start`        | Yes      | Start timestamp (ISO 8601 format, e.g., `2025-12-01T00:00:00Z`) |
 | `end`          | Yes      | End timestamp (ISO 8601 format, e.g., `2025-12-07T23:59:59Z`) |
 | `schemaSubject`| No       | Schema subject name (defaults to `{topic}-value`) |
 | `jsonPath`     | No       | JSONPath filter expression |
 | `count`        | No       | If `true`, returns only the count of matching messages |
 
-**Example - All messages in range:**
+**Example - All messages in range (specific partition):**
 ```bash
 curl "http://localhost:8080/kafka/messages/timestamp-range?topic=birth.register.avro&partition=0&start=2025-12-01T00:00:00Z&end=2025-12-07T23:59:59Z"
+```
+
+**Example - All messages in range (all partitions):**
+```bash
+curl "http://localhost:8080/kafka/messages/timestamp-range?topic=birth.register.avro&start=2025-12-01T00:00:00Z&end=2025-12-07T23:59:59Z"
 ```
 
 **Example - Filter by town (Cork births only):**
@@ -185,7 +190,7 @@ curl -G "http://localhost:8080/kafka/messages/timestamp-range" \
 curl "http://localhost:8080/kafka/messages/timestamp-range?topic=birth.register.avro&partition=0&start=2025-12-01T00:00:00Z&end=2025-12-07T23:59:59Z&count=true"
 ```
 
-**Count response:**
+**Count response (specific partition):**
 ```json
 {
   "topic": "birth.register.avro",
@@ -193,6 +198,22 @@ curl "http://localhost:8080/kafka/messages/timestamp-range?topic=birth.register.
   "start": "2025-12-01T00:00:00Z",
   "end": "2025-12-07T23:59:59Z",
   "count": 1523
+}
+```
+
+**Example - Count all partitions:**
+```bash
+curl "http://localhost:8080/kafka/messages/timestamp-range?topic=birth.register.avro&start=2025-12-01T00:00:00Z&end=2025-12-07T23:59:59Z&count=true"
+```
+
+**Count response (all partitions):**
+```json
+{
+  "topic": "birth.register.avro",
+  "partition": "all",
+  "start": "2025-12-01T00:00:00Z",
+  "end": "2025-12-07T23:59:59Z",
+  "count": 10379
 }
 ```
 

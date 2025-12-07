@@ -105,80 +105,114 @@ public class KafkaMessageService {
         }
     }
 
-    public List<MessageInfo> getMessagesByTimestampRange(String topic, int partition, long startTimestamp, long endTimestamp, String schemaSubject, String jsonPath) {
+    public List<MessageInfo> getMessagesByTimestampRange(String topic, Integer partition, long startTimestamp, long endTimestamp, String schemaSubject, String jsonPath) {
         List<MessageInfo> result = new ArrayList<>();
-        try (KafkaConsumer<byte[], byte[]> consumer = kafkaClientFactory.createKafkaConsumer()) {
-            TopicPartition tp = new TopicPartition(topic, partition);
-            consumer.assign(List.of(tp));
-            consumer.seek(tp, startOffsetForTimestamp(consumer, tp, startTimestamp));
 
-            boolean done = false;
-            while (!done) {
-                ConsumerRecords<byte[], byte[]> records = consumer.poll(Duration.ofMillis(500));
-                if (records.isEmpty()) {
-                    done = true;
-                    break;
-                }
-                for (ConsumerRecord<byte[], byte[]> consumerRecord : records) {
-                    if (consumerRecord.timestamp() > endTimestamp) {
+        // Get list of partitions to query
+        List<Integer> partitions = getPartitionsToQuery(topic, partition);
+
+        try (KafkaConsumer<byte[], byte[]> consumer = kafkaClientFactory.createKafkaConsumer()) {
+            for (Integer partitionId : partitions) {
+                TopicPartition tp = new TopicPartition(topic, partitionId);
+                consumer.assign(List.of(tp));
+                consumer.seek(tp, startOffsetForTimestamp(consumer, tp, startTimestamp));
+
+                boolean done = false;
+                while (!done) {
+                    ConsumerRecords<byte[], byte[]> records = consumer.poll(Duration.ofMillis(500));
+                    if (records.isEmpty()) {
                         done = true;
                         break;
                     }
-                    GenericRecord genericRecord = schemaService.deserialize(
-                            schemaSubject != null ? schemaSubject : topic + "-value",
-                            consumerRecord.value()
-                    );
-                    String json = AvroToJsonConverter.convert(genericRecord);
-                    if (jsonPath == null || JsonPathFilter.matches(json, jsonPath)) {
-                        result.add(MessageInfo.create(
-                                consumerRecord.topic(),
-                                consumerRecord.partition(),
-                                consumerRecord.offset(),
-                                json,
-                                consumerRecord.timestamp()
-                        ));
-                    }
-                }
-            }
-        }
-        return result;
-    }
-
-    public long countMessagesByTimestampRange(String topic, int partition, long startTimestamp, long endTimestamp, String schemaSubject, String jsonPath) {
-        long count = 0;
-        try (KafkaConsumer<byte[], byte[]> consumer = kafkaClientFactory.createKafkaConsumer()) {
-            TopicPartition tp = new TopicPartition(topic, partition);
-            consumer.assign(List.of(tp));
-            consumer.seek(tp, startOffsetForTimestamp(consumer, tp, startTimestamp));
-
-            boolean done = false;
-            while (!done) {
-                ConsumerRecords<byte[], byte[]> records = consumer.poll(Duration.ofMillis(500));
-                if (records.isEmpty()) {
-                    done = true;
-                    break;
-                }
-                for (ConsumerRecord<byte[], byte[]> consumerRecord : records) {
-                    if (consumerRecord.timestamp() > endTimestamp) {
-                        done = true;
-                        break;
-                    }
-                    if (jsonPath == null) {
-                        count++;
-                    } else {
+                    for (ConsumerRecord<byte[], byte[]> consumerRecord : records) {
+                        if (consumerRecord.timestamp() > endTimestamp) {
+                            done = true;
+                            break;
+                        }
                         GenericRecord genericRecord = schemaService.deserialize(
                                 schemaSubject != null ? schemaSubject : topic + "-value",
                                 consumerRecord.value()
                         );
                         String json = AvroToJsonConverter.convert(genericRecord);
-                        if (JsonPathFilter.matches(json, jsonPath)) {
+                        if (jsonPath == null || JsonPathFilter.matches(json, jsonPath)) {
+                            result.add(MessageInfo.create(
+                                    consumerRecord.topic(),
+                                    consumerRecord.partition(),
+                                    consumerRecord.offset(),
+                                    json,
+                                    consumerRecord.timestamp()
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+
+        // Sort by timestamp when querying multiple partitions
+        if (partitions.size() > 1) {
+            result.sort((a, b) -> a.timestamp().compareTo(b.timestamp()));
+        }
+
+        return result;
+    }
+
+    public long countMessagesByTimestampRange(String topic, Integer partition, long startTimestamp, long endTimestamp, String schemaSubject, String jsonPath) {
+        long count = 0;
+
+        // Get list of partitions to query
+        List<Integer> partitions = getPartitionsToQuery(topic, partition);
+
+        try (KafkaConsumer<byte[], byte[]> consumer = kafkaClientFactory.createKafkaConsumer()) {
+            for (Integer partitionId : partitions) {
+                TopicPartition tp = new TopicPartition(topic, partitionId);
+                consumer.assign(List.of(tp));
+                consumer.seek(tp, startOffsetForTimestamp(consumer, tp, startTimestamp));
+
+                boolean done = false;
+                while (!done) {
+                    ConsumerRecords<byte[], byte[]> records = consumer.poll(Duration.ofMillis(500));
+                    if (records.isEmpty()) {
+                        done = true;
+                        break;
+                    }
+                    for (ConsumerRecord<byte[], byte[]> consumerRecord : records) {
+                        if (consumerRecord.timestamp() > endTimestamp) {
+                            done = true;
+                            break;
+                        }
+                        if (jsonPath == null) {
                             count++;
+                        } else {
+                            GenericRecord genericRecord = schemaService.deserialize(
+                                    schemaSubject != null ? schemaSubject : topic + "-value",
+                                    consumerRecord.value()
+                            );
+                            String json = AvroToJsonConverter.convert(genericRecord);
+                            if (JsonPathFilter.matches(json, jsonPath)) {
+                                count++;
+                            }
                         }
                     }
                 }
             }
         }
         return count;
+    }
+
+    private List<Integer> getPartitionsToQuery(String topic, Integer partition) {
+        if (partition != null) {
+            return List.of(partition);
+        }
+        // Get all partitions for the topic
+        try (AdminClient admin = kafkaClientFactory.createAdminClient()) {
+            TopicDescription desc = admin.describeTopics(List.of(topic))
+                    .allTopicNames().get().get(topic);
+            return desc.partitions().stream()
+                    .map(p -> p.partition())
+                    .toList();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to get partitions for topic: " + topic, e);
+        }
     }
 
     private long startOffsetForTimestamp(KafkaConsumer<byte[], byte[]> consumer, TopicPartition tp, long timestamp) {
