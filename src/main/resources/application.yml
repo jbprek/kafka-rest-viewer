@@ -1,0 +1,10 @@
+kafka:
+  bootstrap-servers: localhost:9092
+
+schema:
+  registry:
+    url: ${SCHEMA_REGISTRY_URL:http://localhost:8081}
+
+spring:
+  main:
+    allow-bean-definition-overriding: true
